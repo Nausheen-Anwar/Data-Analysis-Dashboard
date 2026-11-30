@@ -254,17 +254,64 @@ def make_interactive_chart(df, kind, x=None, ys=None, col=None, heat_cols=None,
     else:
         raise ValueError("Unknown chart type.")
 
-    fig.update_layout(title=title.strip() or kind, hovermode="closest",
-                      margin=dict(l=20, r=20, t=55, b=30))
+    # Set real axis titles using the selected dataset columns.
+    x_title = ""
+    y_title = ""
+
+    if kind in NEEDS_XY:
+        x_cols = x if isinstance(x, (list, tuple)) else [x]
+
+        # Display the actual selected X-axis column names.
+        x_title = ", ".join(str(c) for c in x_cols if c)
+
+        # Display the actual selected Y-axis column names.
+        y_title = ", ".join(str(c) for c in ys)
+
+    elif kind in ("Histogram", "Density plot", "Count plot"):
+        x_title = str(col)
+
+        if kind == "Histogram":
+            y_title = "Count"
+        elif kind == "Density plot":
+            y_title = "Probability density"
+        else:
+            y_title = "Count"
+
+    elif kind in ("Box plot", "Violin plot"):
+        y_title = str(col)
+
+    elif kind == "Pie chart":
+        x_title = str(col)
+        y_title = "Count"
+
+    elif kind == "Heatmap (correlation)":
+        x_title = "Variables"
+        y_title = "Variables"
+              
+    fig.update_layout(
+        title=title.strip() or kind,
+        hovermode="closest",
+        xaxis_title=x_title,
+        yaxis_title=y_title,
+        margin=dict(l=20, r=20, t=55, b=30)
+    )
+
     if xlim[0] is not None or xlim[1] is not None:
         fig.update_xaxes(range=[xlim[0], xlim[1]])
+
     if ylim[0] is not None or ylim[1] is not None:
         fig.update_yaxes(range=[ylim[0], ylim[1]])
-    fig.update_traces(hovertemplate=None, selector=dict(type="scatter"))
+
+    fig.update_traces(
+        hovertemplate=None,
+        selector=dict(type="scatter")
+    )
+
     return fig
 
 
 def interactive_density_figure(x, normal, kde, column, method, mu, sigma, title=""):
+    """Interactive density chart; hovering shows exact X and density values."""
     import plotly.graph_objects as go
 
     fig = go.Figure()
